@@ -7,7 +7,7 @@ class EspService {
   void connect() {}
   void disconnect() {}
 
-  // Kirim ke IP spesifik per siswa
+  // WebSocket ke ESP32
   Future<void> sendToIp(String command, String ip) async {
     if (ip.isEmpty) return;
     try {
