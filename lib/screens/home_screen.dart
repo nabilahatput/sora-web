@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../utils/colors.dart';
 import '../components/sidebar.dart';
+import '../components/traffic_chart.dart';
 import '../services/auth_service.dart';
 import '../services/api_service.dart';
 import 'detail_screen.dart';
@@ -236,100 +237,39 @@ class _SingleKelasDashboardState extends State<_SingleKelasDashboard> {
           _BigStatCard('Tegur', '${d.tegur}', SC.panggilBlue),
         ]),
         const SizedBox(height: 20),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: SC.shadow(),
-              ),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Hadir vs Tidak Hadir',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E3A8A))),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 220,
-                      child: d.hadir == 0 && d.tidakHadir == 0
-                          ? const Center(
-                              child: Text('Belum ada data presensi',
-                                  style: TextStyle(color: SC.textSub)))
-                          : PieChart(PieChartData(
-                              sectionsSpace: 3,
-                              centerSpaceRadius: 60,
-                              sections: [
-                                PieChartSectionData(
-                                  value: d.hadir.toDouble(),
-                                  color: SC.presensiGreen,
-                                  title: '',
-                                  radius: 50,
-                                ),
-                                PieChartSectionData(
-                                  value: d.tidakHadir == 0
-                                      ? 0.001
-                                      : d.tidakHadir.toDouble(),
-                                  color: SC.tegurRed,
-                                  title: '',
-                                  radius: 48,
-                                ),
-                              ],
-                            )),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      _Legend(SC.presensiGreen, 'Hadir', '${d.hadir}'),
-                      const SizedBox(width: 24),
-                      _Legend(SC.tegurRed, 'Tidak Hadir', '${d.tidakHadir}'),
-                    ]),
-                  ]),
-            ),
+        TrafficChartCard(namaKelas: widget.namaKelas),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: SC.shadow(),
           ),
-          const SizedBox(width: 20),
-          Expanded(
-            flex: 2,
-            child: Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: SC.shadow(),
-              ),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Tegur & Panggil',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E3A8A))),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 260,
-                      child: d.perSiswa
-                              .every((s) => s.tegur == 0 && s.panggil == 0)
-                          ? const Center(
-                              child: Text('Belum ada data tegur/panggil',
-                                  style: TextStyle(color: SC.textSub)))
-                          : _SiswaBarChart(data: d.perSiswa),
-                    ),
-                    const SizedBox(height: 12),
-                    const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _Legend(SC.panggilBlue, 'Panggil', ''),
-                          SizedBox(width: 24),
-                          _Legend(SC.tegurRed, 'Tegur', ''),
-                        ]),
-                  ]),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Tegur & Panggil per Siswa (Hari Ini)',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E3A8A))),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 260,
+              child: d.perSiswa.every((s) => s.tegur == 0 && s.panggil == 0)
+                  ? const Center(
+                      child: Text('Belum ada data tegur/panggil',
+                          style: TextStyle(color: SC.textSub)))
+                  : _SiswaBarChart(data: d.perSiswa),
             ),
-          ),
-        ]),
+            const SizedBox(height: 12),
+            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _Legend(SC.panggilBlue, 'Panggil', ''),
+              SizedBox(width: 24),
+              _Legend(SC.tegurRed, 'Tegur', ''),
+            ]),
+          ]),
+        ),
         const SizedBox(height: 20),
         GestureDetector(
           onTap: widget.onTap,

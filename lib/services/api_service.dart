@@ -237,6 +237,26 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> getTraffic({
+    required String mode, // 'harian' | 'bulanan' | 'semester' | 'tahunan'
+    String? kelas,
+    int? tahun,
+    int? bulan,
+  }) async {
+    try {
+      final params = <String, String>{'mode': mode};
+      if (kelas != null) params['kelas'] = kelas;
+      if (tahun != null) params['tahun'] = '$tahun';
+      if (bulan != null) params['bulan'] = '$bulan';
+      final uri =
+          Uri.parse('$_baseUrl/guru/traffic').replace(queryParameters: params);
+      final res = await http.get(uri, headers: _headers);
+      return {'status': res.statusCode, 'data': jsonDecode(res.body)};
+    } catch (e) {
+      return {'status': 0, 'error': 'Tidak bisa terhubung ke server'};
+    }
+  }
+
   Future<Map<String, dynamic>> getChart() async {
     try {
       final res =
