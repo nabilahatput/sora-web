@@ -1,4 +1,4 @@
- name: smart_output_responsive_aid
+name: smart_output_responsive_aid
 description: "SoRA - SLBN CICENDO "
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.

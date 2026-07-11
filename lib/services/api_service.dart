@@ -8,7 +8,7 @@ class ApiService {
   static final instance = ApiService._();
 
   static const String _baseUrl =
-      'https://sora-backend-production-a4de.up.railway.app/api';
+      'https://sora-backend-production-8340.up.railway.app/api';
   String? _token;
 
   void setToken(String token) => _token = token;
