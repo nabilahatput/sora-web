@@ -151,7 +151,7 @@ class _ReportScreenState extends State<ReportScreen> {
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
+                  color: Colors.black.withValues(alpha: 0.15),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -374,7 +374,13 @@ class _ReportScreenState extends State<ReportScreen> {
       body: Row(children: [
         SoraSidebar(
           activePage: SoraPage.laporan,
+          activeKelas: _filterKelas == 'Semua' ? null : _filterKelas,
+          activeMapel: _filterMapel == 'Semua' ? null : _filterMapel,
           onNav: _onNav,
+          onMapelSelect: (mapel) {
+            setState(() => _filterMapel = mapel);
+            _fetchReports();
+          },
           onBack: () => Navigator.pop(context),
         ),
         Expanded(
@@ -475,7 +481,7 @@ class _ReportScreenState extends State<ReportScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-                color: SC.tegurRed.withOpacity(0.08),
+                color: SC.tegurRed.withValues(alpha: 0.08),
                 border: Border.all(color: SC.tegurRed),
                 borderRadius: BorderRadius.circular(8)),
             child: const Row(children: [
@@ -568,7 +574,7 @@ class _ReportRow extends StatelessWidget {
             child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: SC.sidebarTop.withOpacity(0.10),
+                  color: SC.sidebarTop.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(row.kelas,
@@ -599,7 +605,7 @@ class _ReportRow extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
-                        color: _pc.withOpacity(0.12),
+                        color: _pc.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20)),
                     child: Text(row.record.presensi,
                         style: TextStyle(
@@ -649,14 +655,14 @@ class _StatCard extends StatelessWidget {
         decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.2)),
             boxShadow: SC.shadow()),
         child: Row(children: [
           Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, color: color, size: 20)),
           const SizedBox(width: 10),
@@ -706,7 +712,7 @@ class _HeaderDropdown extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: color.withOpacity(0.4)),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),
@@ -797,20 +803,20 @@ class _PdfOptionTileState extends State<_PdfOptionTile> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: _hovered
-                ? widget.color.withOpacity(0.08)
-                : Colors.grey.withOpacity(0.04),
+                ? widget.color.withValues(alpha: 0.08)
+                : Colors.grey.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
                 color: _hovered
-                    ? widget.color.withOpacity(0.4)
-                    : Colors.grey.withOpacity(0.15)),
+                    ? widget.color.withValues(alpha: 0.4)
+                    : Colors.grey.withValues(alpha: 0.15)),
           ),
           child: Row(children: [
             Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                  color: widget.color.withOpacity(0.12),
+                  color: widget.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10)),
               child: Icon(widget.icon, color: widget.color, size: 20),
             ),
@@ -830,7 +836,7 @@ class _PdfOptionTileState extends State<_PdfOptionTile> {
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                color: widget.color.withOpacity(0.6), size: 20),
+                color: widget.color.withValues(alpha: 0.6), size: 20),
           ]),
         ),
       ),

@@ -60,14 +60,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openMapel(String mapel) {
-    // Klik mapel di sidebar -> buka DetailScreen untuk kelas yang sedang
-    // diakses guru ini + mapel yang dipilih.
     final namaKelas = _kelasList.isNotEmpty ? _kelasList.first : 'Kelas 1';
+
     Navigator.push(
       context,
       MaterialPageRoute(
-          builder: (_) =>
-              DetailScreen(namaKelas: namaKelas, initialMapel: mapel)),
+        builder: (_) => DetailScreen(
+          key: ValueKey('$namaKelas-$mapel'),
+          namaKelas: namaKelas,
+          initialMapel: mapel,
+        ),
+      ),
     ).then((_) => setState(() {}));
   }
 
@@ -132,14 +135,16 @@ class _SingleKelasDashboard extends StatefulWidget {
 class _SingleKelasDashboardState extends State<_SingleKelasDashboard> {
   int _hadir = 0, _tidakHadir = 0, _tegur = 0, _panggil = 0, _totalSiswa = 0;
   List<_SiswaData> _perSiswa = [];
-  bool _loading = true;
+  bool _loading = true; // hanya true saat load PERTAMA / ganti kelas
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _fetchData();
+    _fetchData(showLoading: true); // load pertama: boleh tampilkan spinner
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      // ✅ FIX: refresh berkala TIDAK memicu _loading = true lagi,
+      // jadi UI tidak "hilang total" jadi spinner tiap 30 detik.
       if (mounted) _fetchData();
     });
   }
@@ -147,7 +152,9 @@ class _SingleKelasDashboardState extends State<_SingleKelasDashboard> {
   @override
   void didUpdateWidget(_SingleKelasDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _fetchData();
+    // Ganti kelas (widget baru) -> data lama sudah tidak relevan,
+    // wajar kalau tampilkan spinner sebentar.
+    _fetchData(showLoading: true);
   }
 
   @override
@@ -156,8 +163,13 @@ class _SingleKelasDashboardState extends State<_SingleKelasDashboard> {
     super.dispose();
   }
 
-  Future<void> _fetchData() async {
-    setState(() => _loading = true);
+  // ✅ FIX: parameter showLoading, default false.
+  // - showLoading: true  -> dipakai saat load pertama / ganti kelas
+  // - showLoading: false -> dipakai saat auto-refresh tiap 30 detik,
+  //   supaya dashboard yang sudah tampil tidak diganti spinner,
+  //   cukup angka/chart-nya di-update diam-diam di belakang layar.
+  Future<void> _fetchData({bool showLoading = false}) async {
+    if (showLoading) setState(() => _loading = true);
     try {
       final now = DateTime.now();
       final todayKey =
@@ -206,7 +218,13 @@ class _SingleKelasDashboardState extends State<_SingleKelasDashboard> {
     } catch (e) {
       debugPrint('ERROR home: $e');
     }
-    if (mounted) setState(() => _loading = false);
+    // ✅ FIX: cukup setState biasa (rebuild data), jangan paksa _loading=false
+    // kalau memang tidak pernah di-set true (kasus auto-refresh).
+    if (mounted) {
+      setState(() {
+        _loading = false;
+      });
+    }
   }
 
   @override
@@ -447,7 +465,7 @@ class _SiswaBarChart extends StatelessWidget {
         show: true,
         drawVerticalLine: false,
         getDrawingHorizontalLine: (_) =>
-            FlLine(color: Colors.grey.withOpacity(0.15), strokeWidth: 1),
+            FlLine(color: Colors.grey.withValues(alpha: 0.15), strokeWidth: 1),
       ),
       borderData: FlBorderData(show: false),
       barTouchData: BarTouchData(
@@ -489,7 +507,9 @@ class _HomeHeader extends StatelessWidget {
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
-              width: 48, height: 2, color: SC.sidebarTop.withOpacity(0.2)),
+              width: 48,
+              height: 2,
+              color: SC.sidebarTop.withValues(alpha: 0.2)),
           const SizedBox(width: 8),
           Container(
               width: 8,
@@ -498,7 +518,9 @@ class _HomeHeader extends StatelessWidget {
                   color: SC.sidebarTop, shape: BoxShape.circle)),
           const SizedBox(width: 8),
           Container(
-              width: 48, height: 2, color: SC.sidebarTop.withOpacity(0.2)),
+              width: 48,
+              height: 2,
+              color: SC.sidebarTop.withValues(alpha: 0.2)),
         ]),
       ]),
     );
@@ -606,14 +628,14 @@ class _KelasCardState extends State<_KelasCard>
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                   color: _hovered
-                      ? SC.sidebarTop.withOpacity(0.3)
+                      ? SC.sidebarTop.withValues(alpha: 0.3)
                       : Colors.transparent,
                   width: 1.5),
               boxShadow: [
                 BoxShadow(
                     color: _hovered
-                        ? SC.sidebarTop.withOpacity(0.12)
-                        : Colors.black.withOpacity(0.07),
+                        ? SC.sidebarTop.withValues(alpha: 0.12)
+                        : Colors.black.withValues(alpha: 0.07),
                     blurRadius: _hovered ? 20 : 10,
                     offset: const Offset(0, 4))
               ],
@@ -659,7 +681,7 @@ class _KelasCardState extends State<_KelasCard>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 3),
                         decoration: BoxDecoration(
-                            color: SC.sidebarTop.withOpacity(0.1),
+                            color: SC.sidebarTop.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20)),
                         child: const Text('Buka kelas →',
                             style: TextStyle(
@@ -746,8 +768,8 @@ class _MiniBarChart extends StatelessWidget {
           show: true,
           drawHorizontalLine: true,
           horizontalInterval: maxY / 3,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: Colors.grey.withOpacity(0.15), strokeWidth: 1)),
+          getDrawingHorizontalLine: (_) => FlLine(
+              color: Colors.grey.withValues(alpha: 0.15), strokeWidth: 1)),
       borderData: FlBorderData(show: false),
       barTouchData: BarTouchData(enabled: false),
     ));
@@ -757,7 +779,7 @@ class _MiniBarChart extends StatelessWidget {
       BarChartGroupData(x: x, barRods: [
         BarChartRodData(
           toY: y == 0 ? 0.2 : y,
-          color: color.withOpacity(0.8),
+          color: color.withValues(alpha: 0.8),
           width: 14,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
         )
@@ -789,7 +811,7 @@ class _MiniPieChart extends StatelessWidget {
               radius: 30),
           PieChartSectionData(
               value: (totalSiswa - hadir).toDouble(),
-              color: Colors.grey.withOpacity(0.25),
+              color: Colors.grey.withValues(alpha: 0.25),
               title: '',
               radius: 28),
         ],
@@ -808,7 +830,7 @@ class _MiniPieChart extends StatelessWidget {
             const SizedBox(height: 2),
             Text('${totalSiswa - hadir} absen',
                 style: TextStyle(
-                    fontSize: 8, color: SC.tegurRed.withOpacity(0.8))),
+                    fontSize: 8, color: SC.tegurRed.withValues(alpha: 0.8))),
           ]),
     ]);
   }

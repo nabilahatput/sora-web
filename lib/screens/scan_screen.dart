@@ -5,14 +5,27 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../components/sidebar.dart';
 import 'home_screen.dart';
+import 'report_screen.dart';
 import 'settings_popup.dart';
+import 'detail_screen.dart';
+import '../services/auth_service.dart';
 
 import 'scan_screen_stub.dart'
     if (dart.library.html) 'scan_screen_web.dart'
     if (dart.library.io) 'scan_screen_mobile.dart' as platform;
 
+const _allKelasList = [
+  'Kelas 1',
+  'Kelas 2',
+  'Kelas 3',
+  'Kelas 4',
+  'Kelas 5',
+  'Kelas 6',
+];
+
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  final String? namaKelas;
+  const ScanScreen({super.key, this.namaKelas});
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
@@ -48,11 +61,24 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _quarterTurns = (_quarterTurns + 1) % 4);
   void _toggleMirror() => setState(() => _flipHorizontal = !_flipHorizontal);
 
+  String get _rotasiLabel {
+    switch (_quarterTurns) {
+      case 1:
+        return '90°';
+      case 2:
+        return '180°';
+      case 3:
+        return '270°';
+      default:
+        return '0°';
+    }
+  }
+
   Future<void> _kirimKeBackend(String ipAddress) async {
     try {
       final response = await http.post(
         Uri.parse(
-            'https://sora-backend-production-a4de.up.railway.app/api/admin/device/register'),
+            'https://sora-backend-production-8340.up.railway.app/api/admin/device/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'ip_address': ipAddress}),
       );
@@ -70,6 +96,7 @@ class _ScanScreenState extends State<ScanScreen> {
         SnackBar(content: Text('Gagal konek ke server: $e')),
       );
       setState(() => _sudahKirim = false);
+      _scanController.resetDetection();
     }
   }
 
@@ -100,6 +127,7 @@ class _ScanScreenState extends State<ScanScreen> {
             onPressed: () {
               Navigator.pop(context);
               setState(() => _sudahKirim = false);
+              _scanController.resetDetection();
             },
             child: const Text('OK'),
           ),
@@ -179,6 +207,7 @@ class _ScanScreenState extends State<ScanScreen> {
             onPressed: () {
               Navigator.pop(context);
               setState(() => _sudahKirim = false);
+              _scanController.resetDetection();
             },
             child: const Text('Batal'),
           ),
@@ -200,7 +229,7 @@ class _ScanScreenState extends State<ScanScreen> {
               }
               final res = await http.post(
                 Uri.parse(
-                    'https://sora-backend-production-a4de.up.railway.app/api/admin/device/tambah-siswa'),
+                    'https://sora-backend-production-8340.up.railway.app/api/admin/device/tambah-siswa'),
                 headers: {'Content-Type': 'application/json'},
                 body: jsonEncode({
                   'device_id': deviceId,
@@ -213,6 +242,7 @@ class _ScanScreenState extends State<ScanScreen> {
               final result = jsonDecode(res.body);
               Navigator.pop(context);
               setState(() => _sudahKirim = false);
+              _scanController.resetDetection();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(result['success'] == true
@@ -230,6 +260,12 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
+  // ── FIX #1: SoraPage.kelas TIDAK BOLEH navigasi. Klik "Kelas" di sidebar
+  // sudah otomatis expand/collapse submenu mapel duluan (logic ini ada di
+  // dalam sidebar.dart sendiri, bukan di sini). Kalau di sini kita langsung
+  // pindah halaman, ScanScreen (dan sidebar-nya) keburu di-dispose sebelum
+  // submenu sempat kelihatan/diklik — makanya kemarin kelihatan "gak bisa
+  // dibuka sama sekali".
   void _onNav(SoraPage page) {
     switch (page) {
       case SoraPage.beranda:
@@ -238,17 +274,47 @@ class _ScanScreenState extends State<ScanScreen> {
             MaterialPageRoute(builder: (_) => const HomeScreen()),
             (_) => false);
         break;
+      case SoraPage.kelas:
+        // sengaja dikosongkan — biarkan submenu expand di tempat
+        break;
+      case SoraPage.laporan:
+        Navigator.pushReplacement(
+            context, MaterialPageRoute(builder: (_) => const ReportScreen()));
+        break;
+      case SoraPage.pindai:
+        // sudah di halaman ini
+        break;
       case SoraPage.tentang:
         showDialog(context: context, builder: (_) => const SettingsPopup());
-        break;
-      default:
         break;
     }
   }
 
-  String get _rotasiLabel {
-    const labels = ['0°', '90°', '180°', '270°'];
-    return labels[_quarterTurns];
+  // ── FIX #2: sebelumnya onMapelSelect tidak dikasih ke SoraSidebar sama
+// FIX #2: entah ScanScreen tau kelasnya (dibuka dari DetailScreen) atau
+  // tidak (dibuka dari Beranda), klik mapel di sidebar SELALU langsung ke
+  // DetailScreen yang benar — tidak pernah lewat Beranda dulu.
+  void _onMapelSelect(String mapel) {
+    final kelas = widget.namaKelas ?? _fallbackKelas();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetailScreen(
+          key: ValueKey('$kelas-$mapel'),
+          namaKelas: kelas,
+          initialMapel: mapel,
+        ),
+      ),
+    );
+  }
+
+  String _fallbackKelas() {
+    final user = AuthService.instance.currentUser;
+    if (user == null || user.kelasAkses == null) return _allKelasList.first;
+    return _allKelasList.firstWhere(
+      (k) => user.canAccessKelas(k),
+      orElse: () => _allKelasList.first,
+    );
   }
 
   @override
@@ -257,7 +323,9 @@ class _ScanScreenState extends State<ScanScreen> {
       body: Row(children: [
         SoraSidebar(
           activePage: SoraPage.pindai,
+          activeKelas: widget.namaKelas,
           onNav: _onNav,
+          onMapelSelect: _onMapelSelect, // ← ditambahkan
           onBack: () => Navigator.pop(context),
         ),
         Expanded(
@@ -347,7 +415,10 @@ class _ScanScreenState extends State<ScanScreen> {
                 child: Center(
                   child: GestureDetector(
                     onTap: _sudahKirim
-                        ? () => setState(() => _sudahKirim = false)
+                        ? () {
+                            setState(() => _sudahKirim = false);
+                            _scanController.resetDetection();
+                          }
                         : null,
                     child: Container(
                       height: 52,

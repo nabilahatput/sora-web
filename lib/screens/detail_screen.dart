@@ -54,6 +54,22 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant DetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.initialMapel != widget.initialMapel &&
+        widget.initialMapel != null) {
+      _selectedMapel = widget.initialMapel!;
+
+      for (final s in _students) {
+        s.isSelected = false;
+      }
+
+      _loadStatusMapel();
+    }
+  }
+
+  @override
   void dispose() {
     EspService.instance.disconnect();
     super.dispose();
@@ -200,7 +216,9 @@ class _DetailScreenState extends State<DetailScreen> {
         break;
       case SoraPage.pindai:
         Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const ScanScreen()));
+            context,
+            MaterialPageRoute(
+                builder: (_) => ScanScreen(namaKelas: widget.namaKelas)));
         break;
       case SoraPage.tentang:
         showDialog(context: context, builder: (_) => const SettingsPopup());
@@ -213,14 +231,16 @@ class _DetailScreenState extends State<DetailScreen> {
   // FIX: dipanggil saat user klik mapel lain dari dropdown sidebar
   // ketika sedang berada di DetailScreen ini.
   void _onMapelSelectFromSidebar(String mapel) {
-    if (!_mapelList.contains(mapel)) return;
-    setState(() {
-      _selectedMapel = mapel;
-      for (final s in _students) {
-        s.isSelected = false;
-      }
-    });
-    _loadStatusMapel();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetailScreen(
+          key: ValueKey('${widget.namaKelas}-$mapel'),
+          namaKelas: widget.namaKelas,
+          initialMapel: mapel,
+        ),
+      ),
+    );
   }
 
   @override
@@ -271,14 +291,18 @@ class _DetailScreenState extends State<DetailScreen> {
             value: _selectedMapel,
             items: _mapelList,
             onChanged: (v) {
-              // Reset isSelected langsung di setState sebelum async fetch
-              setState(() {
-                _selectedMapel = v!;
-                for (final s in _students) {
-                  s.isSelected = false;
-                }
-              });
-              _loadStatusMapel();
+              if (v == null) return;
+
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DetailScreen(
+                    key: ValueKey('${widget.namaKelas}-$v'),
+                    namaKelas: widget.namaKelas,
+                    initialMapel: v,
+                  ),
+                ),
+              );
             }),
         const SizedBox(width: 10),
         GestureDetector(
@@ -318,7 +342,7 @@ class _DetailScreenState extends State<DetailScreen> {
               }),
               activeColor: SC.sidebarTop,
               checkColor: Colors.white,
-              side: BorderSide(color: SC.textSub.withOpacity(0.5)),
+              side: BorderSide(color: SC.textSub.withValues(alpha: 0.5)),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
             ),
@@ -415,8 +439,9 @@ class _DetailScreenState extends State<DetailScreen> {
                         EspService.instance.sendToIp('RED', _students[i].espIp);
                       },
                       onTegurDown: () => setState(() {
-                        if (_students[i].tegurCount > 0)
+                        if (_students[i].tegurCount > 0) {
                           _students[i].tegurCount--;
+                        }
                       }),
                       onPanggilUp: () {
                         final guruId = AuthService.instance.currentUser?.guruId;
@@ -431,8 +456,9 @@ class _DetailScreenState extends State<DetailScreen> {
                             .sendToIp('BLUE', _students[i].espIp);
                       },
                       onPanggilDown: () => setState(() {
-                        if (_students[i].panggilCount > 0)
+                        if (_students[i].panggilCount > 0) {
                           _students[i].panggilCount--;
+                        }
                       }),
                     ),
                   ),
@@ -522,10 +548,10 @@ class _StudentRow extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: student.presensiColor.withOpacity(0.12),
+                  color: student.presensiColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border:
-                      Border.all(color: student.presensiColor.withOpacity(0.3)),
+                  border: Border.all(
+                      color: student.presensiColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(student.presensi,
                     textAlign: TextAlign.center,
@@ -637,12 +663,12 @@ class _ActionBtn extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: enabled ? color : color.withOpacity(0.4),
+                color: enabled ? color : color.withValues(alpha: 0.4),
                 shape: BoxShape.circle,
                 boxShadow: enabled
                     ? [
                         BoxShadow(
-                            color: color.withOpacity(0.4),
+                            color: color.withValues(alpha: 0.4),
                             blurRadius: 8,
                             offset: const Offset(0, 3))
                       ]
@@ -677,7 +703,7 @@ class _Dropdown extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: color.withOpacity(0.4)),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),

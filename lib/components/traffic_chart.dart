@@ -4,17 +4,17 @@ import 'package:fl_chart/fl_chart.dart';
 import '../utils/colors.dart';
 import '../services/api_service.dart';
 
-enum TrafficMode { harian, bulanan, semester, tahunan }
+enum TrafficMode { mingguan, bulanan, semester, tahunan }
 
 extension on TrafficMode {
   String get apiValue => switch (this) {
-        TrafficMode.harian => 'harian',
+        TrafficMode.mingguan => 'mingguan',
         TrafficMode.bulanan => 'bulanan',
         TrafficMode.semester => 'semester',
         TrafficMode.tahunan => 'tahunan',
       };
   String get label => switch (this) {
-        TrafficMode.harian => 'Harian',
+        TrafficMode.mingguan => 'Mingguan',
         TrafficMode.bulanan => 'Bulanan',
         TrafficMode.semester => 'Semester',
         TrafficMode.tahunan => 'Tahunan',
@@ -36,7 +36,7 @@ class TrafficChartCard extends StatefulWidget {
 }
 
 class _TrafficChartCardState extends State<TrafficChartCard> {
-  TrafficMode _mode = TrafficMode.harian;
+  TrafficMode _mode = TrafficMode.mingguan;
   bool _loading = true;
   List<_TrafficPoint> _points = [];
 
@@ -87,9 +87,32 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
 
   String _shortLabel(String raw) {
     switch (_mode) {
-      case TrafficMode.harian:
-        final parts = raw.split('-');
-        return parts.length == 3 ? parts[2] : raw;
+      case TrafficMode.mingguan:
+        const hariSingkat = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+        const mapInggris = {
+          'Mon': 'Sen',
+          'Tue': 'Sel',
+          'Wed': 'Rab',
+          'Thu': 'Kam',
+          'Fri': 'Jum',
+          'Sat': 'Sab',
+          'Sun': 'Min',
+        };
+
+        // Kasus 1: label dari API berupa string ala JS Date.toString(),
+        // contoh "Fri Jul 10 2026 00:00:00 GMT+0000 (Coordinated Universal Time)"
+        final match = RegExp(r'^[A-Za-z]{3}').firstMatch(raw);
+        if (match != null && mapInggris.containsKey(match.group(0))) {
+          return mapInggris[match.group(0)]!;
+        }
+
+        // Kasus 2: label berupa tanggal ISO seperti "2026-07-10"
+        final dt = DateTime.tryParse(raw);
+        if (dt != null) {
+          return hariSingkat[dt.weekday - 1];
+        }
+
+        return raw;
       case TrafficMode.bulanan:
         const bulan = [
           'Jan',
@@ -122,17 +145,6 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
     return (_points.length / 12).ceilToDouble();
   }
 
-  LineChartBarData _line(List<double> ys, Color color) {
-    return LineChartBarData(
-      spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])],
-      isCurved: true,
-      color: color,
-      barWidth: 2.5,
-      dotData: const FlDotData(show: false),
-      belowBarData: BarAreaData(show: false),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final maxVal = _points.isEmpty
@@ -140,7 +152,15 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
         : _points
             .expand((p) => [p.presensi, p.tegur, p.panggil])
             .fold<int>(0, (a, b) => a > b ? a : b);
-    final maxY = maxVal == 0 ? 10.0 : maxVal * 1.2 + 1;
+    final maxY = maxVal == 0 ? 10.0 : (maxVal * 1.2) + 1;
+
+    // Lebar batang menyesuaikan jumlah titik data supaya tidak
+    // terlalu rapat ketika datanya banyak (mis. tahunan/bulanan).
+    final barWidth = _points.length <= 7
+        ? 10.0
+        : _points.length <= 14
+            ? 6.0
+            : 3.0;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -158,7 +178,7 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
             spacing: 12,
             runSpacing: 8,
             children: [
-              const Text('Grafik Traffic',
+              const Text('Traffic Siswa',
                   style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -175,10 +195,11 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
                     ? const Center(
                         child: Text('Belum ada data traffic',
                             style: TextStyle(color: SC.textSub)))
-                    : LineChart(
-                        LineChartData(
+                    : BarChart(
+                        BarChartData(
                           minY: 0,
                           maxY: maxY,
+                          alignment: BarChartAlignment.spaceAround,
                           gridData: const FlGridData(
                               show: true, drawVerticalLine: false),
                           borderData: FlBorderData(show: false),
@@ -220,39 +241,51 @@ class _TrafficChartCardState extends State<TrafficChartCard> {
                               ),
                             ),
                           ),
-                          lineTouchData: LineTouchData(
-                            touchTooltipData: LineTouchTooltipData(
-                              getTooltipItems: (spots) => spots.map((s) {
+                          barTouchData: BarTouchData(
+                            touchTooltipData: BarTouchTooltipData(
+                              getTooltipItem:
+                                  (group, groupIndex, rod, rodIndex) {
                                 const names = ['Hadir', 'Tegur', 'Panggil'];
-                                return LineTooltipItem(
-                                  '${names[s.barIndex]}: ${s.y.toInt()}',
+                                return BarTooltipItem(
+                                  '${names[rodIndex]}: ${rod.toY.toInt()}',
                                   const TextStyle(
                                       color: Colors.white, fontSize: 11),
                                 );
-                              }).toList(),
+                              },
                             ),
                           ),
-                          lineBarsData: [
-                            _line(
-                                _points
-                                    .map((p) => p.presensi.toDouble())
-                                    .toList(),
-                                SC.presensiGreen),
-                            _line(
-                                _points.map((p) => p.tegur.toDouble()).toList(),
-                                SC.tegurRed),
-                            _line(
-                                _points
-                                    .map((p) => p.panggil.toDouble())
-                                    .toList(),
-                                SC.panggilBlue),
+                          barGroups: [
+                            for (var i = 0; i < _points.length; i++)
+                              BarChartGroupData(
+                                x: i,
+                                barRods: [
+                                  BarChartRodData(
+                                    toY: _points[i].presensi.toDouble(),
+                                    color: SC.presensiGreen,
+                                    width: barWidth,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                  BarChartRodData(
+                                    toY: _points[i].tegur.toDouble(),
+                                    color: SC.tegurRed,
+                                    width: barWidth,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                  BarChartRodData(
+                                    toY: _points[i].panggil.toDouble(),
+                                    color: SC.panggilBlue,
+                                    width: barWidth,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                       ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: const [
+          const Row(
+            children: [
               _Dot(SC.presensiGreen),
               SizedBox(width: 6),
               Text('Hadir', style: TextStyle(fontSize: 12, color: SC.textSub)),

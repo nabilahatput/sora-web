@@ -35,10 +35,10 @@ class _AdminScreenState extends State<AdminScreen> {
       case 0:
         return const _AdminLaporan();
       case 1:
-        return _AdminKelolaPengguna(key: const ValueKey('guru'), role: 'Guru');
+        return const _AdminKelolaPengguna(key: ValueKey('guru'), role: 'Guru');
       case 2:
-        return _AdminKelolaPengguna(
-            key: const ValueKey('orangtua'), role: 'Orang Tua');
+        return const _AdminKelolaPengguna(
+            key: ValueKey('orangtua'), role: 'Orang Tua');
       default:
         return const _AdminLaporan();
     }
@@ -62,10 +62,10 @@ class _AdminSidebar extends StatelessWidget {
           margin: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.12),
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
-              border:
-                  Border.all(color: Colors.white.withOpacity(0.2), width: 1.5)),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.2), width: 1.5)),
           child: SizedBox(
               height: 70,
               child: Image.asset('assets/images/logo_sora.jpg',
@@ -82,9 +82,9 @@ class _AdminSidebar extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 14),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white.withOpacity(0.3))),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.3))),
           child: Row(children: [
             Container(
                 width: 32,
@@ -111,7 +111,7 @@ class _AdminSidebar extends StatelessWidget {
         const SizedBox(height: 12),
         Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Divider(color: Colors.white.withOpacity(0.15))),
+            child: Divider(color: Colors.white.withValues(alpha: 0.15))),
         _AdminMenuItem(
             icon: Icons.bar_chart_rounded,
             label: 'Laporan & Grafik',
@@ -135,9 +135,9 @@ class _AdminSidebar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.15),
+                  color: Colors.red.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.withOpacity(0.3))),
+                  border: Border.all(color: Colors.red.withValues(alpha: 0.3))),
               child: Row(children: [
                 Icon(Icons.logout_rounded,
                     size: 18, color: Colors.red.shade300),
@@ -156,7 +156,7 @@ class _AdminSidebar extends StatelessWidget {
             child: Text('v1.0.0 Admin',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: 10, color: Colors.white.withOpacity(0.3)))),
+                    fontSize: 10, color: Colors.white.withValues(alpha: 0.3)))),
       ]),
     );
   }
@@ -213,17 +213,18 @@ class _AdminMenuItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
               color: isActive
-                  ? Colors.white.withOpacity(0.20)
+                  ? Colors.white.withValues(alpha: 0.20)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
               border: isActive
-                  ? Border.all(color: Colors.white.withOpacity(0.3))
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.3))
                   : null),
           child: Row(children: [
             Icon(icon,
                 size: 19,
-                color:
-                    isActive ? Colors.white : Colors.white.withOpacity(0.65)),
+                color: isActive
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.65)),
             const SizedBox(width: 10),
             Text(label,
                 style: TextStyle(
@@ -231,7 +232,7 @@ class _AdminMenuItem extends StatelessWidget {
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
                     color: isActive
                         ? Colors.white
-                        : Colors.white.withOpacity(0.8))),
+                        : Colors.white.withValues(alpha: 0.8))),
           ]),
         ),
       ),
@@ -491,7 +492,8 @@ class _AdminLaporanState extends State<_AdminLaporan> {
                                     show: true,
                                     drawVerticalLine: false,
                                     getDrawingHorizontalLine: (_) => FlLine(
-                                        color: Colors.grey.withOpacity(0.15),
+                                        color:
+                                            Colors.grey.withValues(alpha: 0.15),
                                         strokeWidth: 1)),
                                 borderData: FlBorderData(show: false),
                                 barTouchData: BarTouchData(enabled: true),
@@ -583,7 +585,7 @@ class _AdminLaporanState extends State<_AdminLaporan> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                        color: SC.sidebarTop.withOpacity(0.10),
+                        color: SC.sidebarTop.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(6)),
                     child: Text(row.kelas,
                         style: const TextStyle(
@@ -615,7 +617,7 @@ class _AdminLaporanState extends State<_AdminLaporan> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(
-                            color: pc.withOpacity(0.12),
+                            color: pc.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(20)),
                         child: Text(row.record.presensi,
                             style: TextStyle(
@@ -875,7 +877,7 @@ class _AdminKelolaPenggunaState extends State<_AdminKelolaPengguna> {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8)),
               child: Icon(icon, size: 16, color: color)));
 
@@ -1073,14 +1075,14 @@ class _AStatCard extends StatelessWidget {
         decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.2)),
+            border: Border.all(color: color.withValues(alpha: 0.2)),
             boxShadow: SC.shadow()),
         child: Row(children: [
           Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, color: color, size: 20)),
           const SizedBox(width: 10),
@@ -1113,7 +1115,7 @@ class _ADd extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: color.withOpacity(0.4)),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
             borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),

@@ -150,7 +150,7 @@ class AuthService extends ChangeNotifier {
     final raw = rawFoto.toString();
     if (raw.isEmpty) return null;
     if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-    const base = 'https://sora-backend-production-a4de.up.railway.app';
+    const base = 'https://sora-backend-production-8340.up.railway.app';
     final cleanPath = raw.startsWith('/') ? raw : '/$raw';
     return '$base$cleanPath';
   }
@@ -160,8 +160,9 @@ class AuthService extends ChangeNotifier {
     required String password,
     required int kelasAkses,
   }) async {
-    if (nipKelas.isEmpty || password.isEmpty)
+    if (nipKelas.isEmpty || password.isEmpty) {
       return 'Field tidak boleh kosong.';
+    }
     try {
       final res = await ApiService.instance.login(
         identifier: nipKelas,

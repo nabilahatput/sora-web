@@ -29,6 +29,10 @@ class _EditProfilDialogState extends State<EditProfilDialog> {
 
   String? _fotoPath;
 
+  // ⚠️ Kalau domain Railway berubah lagi, cukup update baris ini saja.
+  static const String _fotoBaseUrl =
+      'https://sora-backend-production-8340.up.railway.app/';
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +48,14 @@ class _EditProfilDialogState extends State<EditProfilDialog> {
     _passBaru1Ctrl.dispose();
     _passBaru2Ctrl.dispose();
     super.dispose();
+  }
+
+  // Gabungin base URL domain sekarang + path relatif dari backend.
+  // Kalau data lama masih full URL (http...), langsung dipakai apa adanya.
+  String _getFotoUrl(String? foto) {
+    if (foto == null || foto.isEmpty) return '';
+    if (foto.startsWith('http')) return foto;
+    return '$_fotoBaseUrl$foto';
   }
 
   Future<void> _pickFoto() async {
@@ -63,10 +75,7 @@ class _EditProfilDialogState extends State<EditProfilDialog> {
       final res = await ApiService.instance.uploadFoto(bytes, picked.name);
 
       if (res['status'] == 200) {
-        final foto = res['data']['foto'] as String;
-        const baseOrigin =
-            'https://sora-backend-production-a4de.up.railway.app';
-        final fullUrl = '$baseOrigin/$foto';
+        final fullUrl = _getFotoUrl(res['data']?['foto']);
 
         // PENTING: tunggu sampai BENAR-BENAR selesai sebelum lanjut.
         await AuthService.instance.updateFoto(fullUrl);

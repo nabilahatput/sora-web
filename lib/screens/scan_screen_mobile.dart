@@ -13,7 +13,13 @@ class ScanController {
   MobileScannerController get controller => _controller;
 
   void init() {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    // Biarkan ikut orientasi device, jangan dikunci ke portrait saja
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     _controller = MobileScannerController(
       facing: CameraFacing.back,
       torchEnabled: false,
@@ -27,6 +33,11 @@ class ScanController {
       _detected = true;
       onDetected(barcode!.rawValue!);
     }
+  }
+
+  // ← tambahan: panggil ini pas user tekan "Scan Lagi"
+  void resetDetection() {
+    _detected = false;
   }
 
   void dispose() {

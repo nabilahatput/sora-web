@@ -12,43 +12,52 @@ class ScanController {
   final void Function(String) onDetected;
   web.MediaStream? _stream;
   web.HTMLVideoElement? _video;
+  web.HTMLDivElement? _container;
   Timer? _scanTimer;
-  static bool _registered = false;
 
-  ScanController({required this.onDetected});
+  late final String viewType;
+  bool _disposed = false;
+
+  static int _instanceCounter = 0;
+
+  ScanController({required this.onDetected})
+      : viewType = 'qr-scanner-${_instanceCounter++}';
 
   void init() {
-    if (!_registered) {
-      _registered = true;
-      ui_web.platformViewRegistry.registerViewFactory('qr-scanner',
-          (int viewId) {
-        final div = web.document.createElement('div') as web.HTMLDivElement;
-        div.id = 'qr-scanner-container';
-        div.style.width = '100%';
-        div.style.height = '100%';
+    ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
+      final div = web.document.createElement('div') as web.HTMLDivElement;
+      div.id = 'qr-scanner-container-$viewId';
+      div.style.width = '100%';
+      div.style.height = '100%';
+      _container = div;
 
-        final video =
-            web.document.createElement('video') as web.HTMLVideoElement;
-        video.style.width = '100%';
-        video.style.height = '100%';
-        video.style.objectFit = 'cover';
-        video.style.transform = 'scaleX(1)'; // pastikan tidak mirror
-        video.autoplay = true;
-        div.appendChild(video);
+      final video = web.document.createElement('video') as web.HTMLVideoElement;
+      video.style.width = '100%';
+      video.style.height = '100%';
+      video.style.objectFit = 'cover';
+      video.style.transform = 'scaleX(1)';
+      video.autoplay = true;
+      div.appendChild(video);
 
-        web.window.navigator.mediaDevices
-            .getUserMedia(web.MediaStreamConstraints(video: true.toJS))
-            .toDart
-            .then((stream) {
-          video.srcObject = stream;
-          _stream = stream;
-          _video = video;
-          _startScanning();
-        });
-
-        return div;
+      web.window.navigator.mediaDevices
+          .getUserMedia(web.MediaStreamConstraints(video: true.toJS))
+          .toDart
+          .then((stream) {
+        if (_disposed) {
+          final tracks = stream.getTracks().toDart;
+          for (final track in tracks) {
+            track.stop();
+          }
+          return;
+        }
+        video.srcObject = stream;
+        _stream = stream;
+        _video = video;
+        _startScanning();
       });
-    }
+
+      return div;
+    });
   }
 
   void _startScanning() {
@@ -57,7 +66,7 @@ class ScanController {
   }
 
   void _scanFrame() {
-    if (_video == null) return;
+    if (_video == null || _disposed) return;
     final video = _video!;
     if (video.readyState < 2) return;
     final w = video.videoWidth;
@@ -80,8 +89,16 @@ class ScanController {
     } catch (_) {}
   }
 
+  // ← ditambahkan: web tidak perlu guard/reset khusus (guard dipegang
+  // di level UI lewat _sudahKirim di scan_screen.dart), tapi method ini
+  // wajib ada biar API konsisten dengan versi mobile & tidak error compile.
+  void resetDetection() {}
+
   void dispose() {
+    _disposed = true;
     _scanTimer?.cancel();
+    _scanTimer = null;
+
     if (_stream != null) {
       final tracks = _stream!.getTracks().toDart;
       for (final track in tracks) {
@@ -89,16 +106,21 @@ class ScanController {
       }
       _stream = null;
     }
+
+    _video?.remove();
+    _video = null;
+
+    _container?.remove();
+    _container = null;
   }
 }
 
-// ← INI YANG BERUBAH: tambah parameter quarterTurns dan flipHorizontal
 Widget buildScannerView(
   ScanController controller, {
   int quarterTurns = 0,
   bool flipHorizontal = false,
 }) {
-  Widget view = const HtmlElementView(viewType: 'qr-scanner');
+  Widget view = HtmlElementView(viewType: controller.viewType);
 
   if (flipHorizontal) {
     view = Transform(
